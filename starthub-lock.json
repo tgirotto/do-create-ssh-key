@@ -1,0 +1,98 @@
+{
+  "name": "do-create-ssh-key",
+  "description": "Create a new SSH key in Digital Ocean",
+  "version": "0.0.1",
+  "kind": "composition",
+  "manifest_version": 1,
+  "repository": "github.com/tgirotto/do-create-ssh-key",
+  "license": "MIT",
+  "inputs": [
+    {
+      "name": "ssh_key_config",
+      "type": "DigitalOceanSSHKeyConfig",
+      "required": true
+    }
+  ],
+  "steps": {
+    "create_ssh_key": {
+      "uses": "starthubhq/http-post-wasm:0.0.1",
+      "types": {
+        "HttpHeaders": {
+          "Content-Type": "string",
+          "Authorization": "string"
+        },
+        "HttpResponse": {
+          "status": "number",
+          "body": "object"
+        },
+        "HttpBody": "object"
+      },
+      "inputs": [
+        {
+          "name": "url",
+          "type": "string",
+          "value": "https://api.digitalocean.com/v2/account/keys"
+        },
+        {
+          "name": "headers",
+          "type": "HttpHeaders",
+          "value": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer {{inputs[0].api_token}}"
+          }
+        },
+        {
+          "name": "body",
+          "type": "object",
+          "value": {
+            "name": "{{inputs[0].name}}",
+            "public_key": "{{inputs[0].public_key}}"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "response",
+          "type": "HttpResponse"
+        }
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "name": "ssh_key",
+      "type": "DigitalOceanSSHKey",
+      "value": {
+        "id": "{{steps.create_ssh_key.outputs[0].body.ssh_key.id}}",
+        "name": "{{steps.create_ssh_key.outputs[0].body.ssh_key.name}}",
+        "fingerprint": "{{steps.create_ssh_key.outputs[0].body.ssh_key.fingerprint}}",
+        "public_key": "{{steps.create_ssh_key.outputs[0].body.ssh_key.public_key}}"
+      }
+    }
+  ],
+  "types": {
+    "DigitalOceanSSHKeyConfig": {
+      "api_token": {
+        "description": "Digital Ocean API token",
+        "type": "string",
+        "required": true
+      },
+      "name": {
+        "description": "Name of the SSH key",
+        "type": "string",
+        "required": true
+      },
+      "public_key": {
+        "description": "The public key content (e.g., 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC...')",
+        "type": "string",
+        "required": true
+      }
+    },
+    "DigitalOceanSSHKey": {
+      "id": "number",
+      "name": "string",
+      "fingerprint": "string",
+      "public_key": "string"
+    }
+  }
+}
